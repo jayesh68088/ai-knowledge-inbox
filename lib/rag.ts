@@ -36,10 +36,10 @@ export function localEmbedding(text: string): number[] {
 }
 
 export async function embed(texts: string[]): Promise<number[][]> {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return texts.map(localEmbedding);
+  const openaiAuth = process.env.OPENAI_API_KEY;
+  if (!openaiAuth) return texts.map(localEmbedding);
   const response = await fetch("https://api.openai.com/v1/embeddings", {
-    method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    method: "POST", headers: { Authorization: `Bearer ${openaiAuth}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model: process.env.OPENAI_EMBEDDING_MODEL ?? "text-embedding-3-small", input: texts }),
   });
   if (!response.ok) throw new Error(`Embedding provider returned ${response.status}`);
@@ -55,15 +55,15 @@ export function cosine(a: number[], b: number[]) {
 }
 
 export async function answerQuestion(question: string, context: { index: number; title: string; content: string }[]) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
+  const openaiAuth = process.env.OPENAI_API_KEY;
+  if (!openaiAuth) {
     const sentences = context.flatMap((c) => c.content.split(/(?<=[.!?])\s+/).map((sentence) => ({ sentence, overlap: tokens(sentence).filter((t) => new Set(tokens(question)).has(t)).length })));
     const best = sentences.sort((a, b) => b.overlap - a.overlap).slice(0, 3).map((row) => row.sentence.trim()).filter(Boolean);
     return { answer: best.length ? best.join(" ") : "I found related material, but there is not enough direct evidence to answer confidently.", mode: "local" };
   }
   const passages = context.map((c) => `[${c.index}] ${c.title}\n${c.content}`).join("\n\n");
   const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    method: "POST", headers: { Authorization: `Bearer ${openaiAuth}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: process.env.OPENAI_CHAT_MODEL ?? "gpt-4.1-mini",
       input: `You answer only from the supplied passages. If evidence is insufficient, say so. Cite factual claims inline like [1]. Be concise.\n\nPASSAGES\n${passages}\n\nQUESTION\n${question}`,

@@ -13,6 +13,8 @@
     "test": "npm run build && node --test tests/rendered-html.test.mjs",
     "validate:artifact": "node scripts/validate-artifact.mjs",
     "lint": "node scripts/sites-env.mjs eslint . --ignore-pattern dist --ignore-pattern .next",
+    "typecheck": "tsc --noEmit",
+    "verify": "npm run typecheck && npm run lint && npm test",
     "db:generate": "node scripts/sites-env.mjs drizzle-kit generate"
   },
   "dependencies": {

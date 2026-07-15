@@ -9,7 +9,10 @@ type Payload = { question?: string; topK?: number };
 export async function POST(request: Request) {
   const id = requestId();
   try {
-    const body = await readJson<Payload>(request);
+    const body = await readJson<Payload | null>(request);
+    if (!body || typeof body !== "object") throw new ApiError(400, "INVALID_JSON", "Request body must be a JSON object.");
+    if (body.question !== undefined && typeof body.question !== "string") throw new ApiError(422, "INVALID_QUESTION", "question must be a string.");
+    if (body.topK !== undefined && (typeof body.topK !== "number" || !Number.isFinite(body.topK))) throw new ApiError(422, "INVALID_TOP_K", "topK must be a number.");
     const question = body.question?.trim() ?? "";
     if (question.length < 3) throw new ApiError(422, "QUESTION_TOO_SHORT", "question must contain at least 3 characters.");
     if (question.length > 1000) throw new ApiError(413, "QUESTION_TOO_LARGE", "question is limited to 1,000 characters.");

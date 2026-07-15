@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
@@ -27,8 +27,25 @@ export function sitesEnv() {
 
   Object.values(dirs).forEach(ensureDir);
 
+  const envFiles = [".env", ".env.local"];
+  const fileEnv = {};
+  for (const file of envFiles) {
+    const envPath = path.join(projectRoot, file);
+    if (!existsSync(envPath)) continue;
+    for (const line of readFileSync(envPath, "utf8").split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const match = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(trimmed);
+      if (!match) continue;
+      const [, key, rawValue] = match;
+      if (process.env[key] !== undefined || fileEnv[key] !== undefined) continue;
+      fileEnv[key] = rawValue.replace(/^(['"])(.*)\1$/, "$2");
+    }
+  }
+
   return {
     ...process.env,
+    ...fileEnv,
     SITES_ENV_READY: "1",
     SITES_PROJECT_ROOT: projectRoot,
     HOME: dirs.home,

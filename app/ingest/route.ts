@@ -9,8 +9,12 @@ type Payload = { sourceType?: "note" | "url"; title?: string; content?: string; 
 export async function POST(request: Request) {
   const id = requestId();
   try {
-    const body = await readJson<Payload>(request);
+    const body = await readJson<Payload | null>(request);
+    if (!body || typeof body !== "object") throw new ApiError(400, "INVALID_JSON", "Request body must be a JSON object.");
     if (!body.sourceType || !["note", "url"].includes(body.sourceType)) throw new ApiError(422, "INVALID_SOURCE_TYPE", "sourceType must be 'note' or 'url'.");
+    if (body.title !== undefined && typeof body.title !== "string") throw new ApiError(422, "INVALID_TITLE", "title must be a string.");
+    if (body.content !== undefined && typeof body.content !== "string") throw new ApiError(422, "INVALID_CONTENT", "content must be a string.");
+    if (body.url !== undefined && typeof body.url !== "string") throw new ApiError(422, "INVALID_URL", "url must be a string.");
     let title = body.title?.trim() || "Untitled note";
     let content = body.content?.trim() || "";
     let sourceUrl: string | null = null;
